@@ -1,119 +1,24 @@
  "use client";
-
-import { useState } from "react";
-
-const translations = {
-  uk: {
-    title: "Підтримка",
-    subtitle: "Ми на зв’язку та готові допомогти",
-    welcome: "Вітаємо! Напишіть нам, чим можемо допомогти.",
-    placeholder: "Напишіть повідомлення…",
-    send: "Надіслати",
-    note: "Це демонстраційний інтерфейс. Надсилання повідомлень буде підключено на наступних кроках.",
-    language: "Мова",
-  },
-  ru: {
-    title: "Поддержка",
-    subtitle: "Мы на связи и готовы помочь",
-    welcome: "Здравствуйте! Напишите, чем мы можем помочь.",
-    placeholder: "Напишите сообщение…",
-    send: "Отправить",
-    note: "Это демонстрационный интерфейс. Отправка сообщений будет подключена на следующих шагах.",
-    language: "Язык",
-  },
-  pl: {
-    title: "Wsparcie",
-    subtitle: "Jesteśmy tutaj, aby pomóc",
-    welcome: "Witamy! Napisz, w czym możemy pomóc.",
-    placeholder: "Napisz wiadomość…",
-    send: "Wyślij",
-    note: "To wersja demonstracyjna. Wysyłanie wiadomości podłączymy w kolejnych krokach.",
-    language: "Język",
-  },
-  en: {
-    title: "Support",
-    subtitle: "We’re here and ready to help",
-    welcome: "Welcome! Tell us how we can help.",
-    placeholder: "Write a message…",
-    send: "Send",
-    note: "This is a demo interface. Message delivery will be connected in a later step.",
-    language: "Language",
-  },
-  de: {
-    title: "Support",
-    subtitle: "Wir sind da und helfen gerne",
-    welcome: "Willkommen! Wie können wir Ihnen helfen?",
-    placeholder: "Nachricht schreiben…",
-    send: "Senden",
-    note: "Dies ist eine Demo-Oberfläche. Der Nachrichtenversand wird später eingerichtet.",
-    language: "Sprache",
-  },
-} as const;
-
-type Language = keyof typeof translations;
-
-export default function Home() {
-  const [language, setLanguage] = useState<Language>("uk");
-  const [draft, setDraft] = useState("");
-  const t = translations[language];
-
-  return (
-    <main className="screen">
-      <header className="topbar">
-        <div className="avatar">?</div>
-        <div className="heading">
-          <h1>{t.title}</h1>
-          <p>{t.subtitle}</p>
-        </div>
-        <label className="language">
-          <span className="sr-only">{t.language}</span>
-          <select
-            value={language}
-            onChange={(event) => setLanguage(event.target.value as Language)}
-            aria-label={t.language}
-          >
-            <option value="uk">🇺🇦 UA</option>
-            <option value="ru">🇷🇺 RU</option>
-            <option value="pl">🇵🇱 PL</option>
-            <option value="en">🇬🇧 EN</option>
-            <option value="de">🇩🇪 DE</option>
-          </select>
-        </label>
-      </header>
-
-      <section className="chat" aria-label="Support chat">
-        <div className="date-pill">Сьогодні</div>
-        <article className="message support-message">
-          <p>{t.welcome}</p>
-          <time>12:00</time>
-        </article>
-        <div className="empty-hint">
-          <span className="hint-icon">✦</span>
-          <p>{t.note}</p>
-        </div>
-      </section>
-
-      <form
-        className="composer"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setDraft("");
-        }}
-      >
-        <button className="attach" type="button" aria-label="Додати файл" disabled>
-          +
-        </button>
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={t.placeholder}
-          aria-label={t.placeholder}
-        />
-        <button className="send" type="submit" disabled={!draft.trim()}>
-          ➤
-          <span className="sr-only">{t.send}</span>
-        </button>
-      </form>
-    </main>
-  );
+import {useCallback,useEffect,useState} from "react";
+declare global{interface Window{Telegram?:{WebApp?:{initData:string;ready:()=>void;expand:()=>void}}}}
+type Ticket={id:number;status:string;created_at:string};type Msg={id:number;sender_type:string;message_text:string|null;created_at:string};
+const words={
+uk:{title:"Підтримка",sub:"Ми на зв’язку",new:"＋ Нове звернення",placeholder:"Повідомлення…",send:"Надіслати",close:"Закрити звернення",welcome:"Вітаємо! Опишіть ваше питання.",open:"Відкрите",closed:"Закрите",empty:"Оберіть звернення або створіть нове.",err:"Відкрийте Mini App через Telegram."},
+ru:{title:"Поддержка",sub:"Мы на связи",new:"＋ Новое обращение",placeholder:"Сообщение…",send:"Отправить",close:"Закрыть обращение",welcome:"Здравствуйте! Опишите ваш вопрос.",open:"Открыто",closed:"Закрыто",empty:"Выберите обращение или создайте новое.",err:"Откройте Mini App через Telegram."},
+pl:{title:"Wsparcie",sub:"Jesteśmy dostępni",new:"＋ Nowe zgłoszenie",placeholder:"Wiadomość…",send:"Wyślij",close:"Zamknij zgłoszenie",welcome:"Witamy! Opisz swoje pytanie.",open:"Otwarte",closed:"Zamknięte",empty:"Wybierz zgłoszenie lub utwórz nowe.",err:"Otwórz Mini App przez Telegram."},
+en:{title:"Support",sub:"We’re here to help",new:"＋ New ticket",placeholder:"Message…",send:"Send",close:"Close ticket",welcome:"Welcome! Please describe your question.",open:"Open",closed:"Closed",empty:"Choose a ticket or create one.",err:"Open the Mini App from Telegram."},
+de:{title:"Support",sub:"Wir helfen gerne",new:"＋ Neue Anfrage",placeholder:"Nachricht…",send:"Senden",close:"Anfrage schließen",welcome:"Willkommen! Bitte beschreiben Sie Ihr Anliegen.",open:"Offen",closed:"Geschlossen",empty:"Wählen Sie eine Anfrage oder erstellen Sie eine.",err:"Öffnen Sie die Mini App über Telegram."}
+} as const;type Lang=keyof typeof words;
+export default function Home(){
+ const [lang,setLang]=useState<Lang>("uk"),[init,setInit]=useState(""),[tickets,setTickets]=useState<Ticket[]>([]),[active,setActive]=useState<number|null>(null),[msgs,setMsgs]=useState<Msg[]>([]),[draft,setDraft]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);const t=words[lang];
+ const headers=useCallback(()=>({"content-type":"application/json","x-telegram-init-data":init}),[init]);
+ const load=useCallback(async()=>{if(!init)return;const r=await fetch("/api/tickets",{headers:headers(),cache:"no-store"}),j=await r.json();if(!r.ok)throw Error(j.error||t.err);setTickets(j.tickets);if(!active&&j.tickets.length)setActive(j.tickets[0].id);},[init,headers,active,t.err]);
+ const loadMsgs=useCallback(async(id:number)=>{const r=await fetch(`/api/tickets/${id}/messages`,{headers:headers(),cache:"no-store"}),j=await r.json();if(!r.ok)throw Error(j.error||t.err);setMsgs(j.messages);},[headers,t.err]);
+ useEffect(()=>{const w=window.Telegram?.WebApp;w?.ready();w?.expand();if(w?.initData)setInit(w.initData);else setError(t.err);},[t.err]);
+ useEffect(()=>{if(init)load().catch(e=>setError(e.message));},[init,load]);
+ useEffect(()=>{if(active&&init)loadMsgs(active).catch(e=>setError(e.message));},[active,init,loadMsgs]);
+ async function create(){setBusy(true);try{const r=await fetch("/api/tickets",{method:"POST",headers:headers(),body:"{}"}),j=await r.json();if(!r.ok)throw Error(j.error);await load();setActive(j.ticket.id);setMsgs([]);}catch(e){setError(e instanceof Error?e.message:t.err);}finally{setBusy(false);}}
+ async function send(e:React.FormEvent){e.preventDefault();if(!active||!draft.trim())return;setBusy(true);try{const r=await fetch(`/api/tickets/${active}/messages`,{method:"POST",headers:headers(),body:JSON.stringify({message:draft})}),j=await r.json();if(!r.ok)throw Error(j.error);setMsgs(old=>[...old,j.message]);setDraft("");}catch(e){setError(e instanceof Error?e.message:t.err);}finally{setBusy(false);}}
+ async function close(){if(!active)return;setBusy(true);try{const r=await fetch(`/api/tickets/${active}/close`,{method:"POST",headers:headers(),body:"{}"}),j=await r.json();if(!r.ok)throw Error(j.error);await load();}catch(e){setError(e instanceof Error?e.message:t.err);}finally{setBusy(false);}}
+ return <main className="app"><header><div className="avatar">?</div><div className="head"><b>{t.title}</b><small>{t.sub}</small></div><select value={lang} onChange={e=>setLang(e.target.value as Lang)}><option value="uk">🇺🇦 UA</option><option value="ru">🇷🇺 RU</option><option value="pl">🇵🇱 PL</option><option value="en">🇬🇧 EN</option><option value="de">🇩🇪 DE</option></select></header><div className="layout"><aside><button className="new" disabled={busy} onClick={create}>{t.new}</button>{tickets.map(x=><button key={x.id} className={`ticket ${active===x.id?"chosen":""}`} onClick={()=>setActive(x.id)}>#{x.id}<small>{x.status==="open"?t.open:t.closed}</small></button>)}</aside><section className="chat"><div className="messages">{!active?<p className="empty">{t.empty}</p>:<><div className="pill">#{active}</div>{msgs.length===0&&<div className="bubble support">{t.welcome}</div>}{msgs.map(m=><div key={m.id} className={`bubble ${m.sender_type==="user"?"mine":"support"}`}>{m.message_text}<time>{new Date(m.created_at).toLocaleTimeString()}</time></div>)}</>}{error&&<p className="error">{error}</p>}</div>{active&&tickets.find(x=>x.id===active)?.status==="open"&&<><form onSubmit={send}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder={t.placeholder} maxLength={4000}/><button disabled={busy||!draft.trim()}>➤</button></form><button className="close" onClick={close} disabled={busy}>{t.close}</button></>}</section></div></main>;
 }

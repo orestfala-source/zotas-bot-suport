@@ -1,32 +1,38 @@
 # Telegram Support Mini App
+Dark Telegram-inspired Next.js Mini App with Supabase and Telegram webhook.
 
-Starter project for a Telegram Mini App built with Next.js, TypeScript, Supabase and Vercel.
+## Included now
+- Server-side Telegram Mini App initData HMAC validation
+- Ticket creation and text messages
+- Admin Telegram notifications
+- Admin replies by replying to notification messages
+- Inline button to close a ticket
+- Five UI languages and dark theme
 
-## Current status
+## Not yet included
+File/photo/video uploads, live auto-refresh, persistent language preference, rate limiting, spam controls, delivery retry queue, and production monitoring. Test with non-sensitive data before real use.
 
-This is an initial UI scaffold, not a finished support system yet:
-- Telegram-like responsive chat screen
-- Language selector: Ukrainian, Russian, Polish, English and German
-- Supabase server client helper
-- Health-check endpoint at `/api/health`
+## Supabase
+Run `supabase/schema.sql` once in SQL Editor. Use the project's URL and Secret key in Vercel. Never expose the Secret key in browser code.
 
-Message sending, Telegram authentication, admin replies, file uploads, ticket history and webhook handling still need to be implemented and tested before production use.
+## Vercel environment variables
+- `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase Secret key (server only)
+- `TELEGRAM_BOT_TOKEN`: token from BotFather (server only)
+- `TELEGRAM_WEBHOOK_SECRET`: random 32+ character string using A-Z, a-z, 0-9, `_` or `-`
+- `ADMIN_TELEGRAM_IDS`: comma-separated numeric Telegram user IDs
+- `APP_URL`: deployed HTTPS URL without trailing slash
 
-## Local development
+Import repo into Vercel as Next.js, add variables, deploy. Redeploy after editing variables.
 
-1. Install Node.js 20 or newer.
-2. Run `npm install`.
-3. Copy `.env.example` to `.env.local` and fill in the required values when instructed.
-4. Run `npm run dev`.
-5. Open `http://localhost:3000`.
+## Connect Telegram webhook
+After deployment, visit once:
+`https://YOUR-DOMAIN/api/telegram/setup?key=YOUR_TELEGRAM_WEBHOOK_SECRET`
+Use URL encoding if your secret contains special URL characters. The setup endpoint registers Telegram's webhook.
+Open the bot in Telegram and send `/start`. Admins must also send `/start` to the bot before it can message them.
 
-## Deploying
+## Admin workflow
+Users open Mini App from the bot and create a ticket. Admins receive a Telegram notification. Reply using Telegram's Reply action on that notification. Close with the inline button.
 
-Import this repository into Vercel and use the default Next.js settings. Add secrets only in Vercel Project Settings → Environment Variables. Never commit `.env.local` or server secrets to GitHub.
-
-## Security notes
-
-- Never expose `SUPABASE_SERVICE_ROLE_KEY` or `TELEGRAM_BOT_TOKEN` in browser code.
-- Telegram `initData` must be validated on the server before trusting a user's Telegram ID.
-- Configure Supabase Row Level Security policies before exposing any table to browser clients.
-- Do not use this starter for real customer data until authentication, authorization, storage policies and webhook verification are implemented.
+## Security
+Keep all secrets private. Never use `NEXT_PUBLIC_` for server secrets. RLS stays enabled; no public policies are created. Telegram initData is verified server-side on each API request.
